@@ -13,6 +13,16 @@ export const OAI_MODEL_CHIPS = [
   "o4-mini",
 ];
 
+/** Groq model chips shown when the Groq preset base URL is active. */
+export const GROQ_MODEL_CHIPS = ["gpt-oss-120b", "gpt-oss-20b"];
+
+/** STT language options for the OpenAI-compatible provider. */
+export const STT_LANGUAGE_OPTIONS = [
+  { value: "", label: "Auto (detect)" },
+  { value: "ur", label: "Urdu (ur)" },
+  { value: "en", label: "English (en)" },
+];
+
 export interface CompatibleProviderPreset {
   id: string;
   label: string;
@@ -25,7 +35,9 @@ export const COMPATIBLE_PROVIDER_PRESETS: CompatibleProviderPreset[] = [
     id: "groq",
     label: "Groq (Free)",
     baseUrl: "https://api.groq.com/openai/v1",
-    model: "llama-3.3-70b-versatile",
+    // NOTE (Raees Copilot fork): llama-3.3-70b-versatile was retired by
+    // Groq. gpt-oss-120b is the current free replacement.
+    model: "gpt-oss-120b",
   },
   {
     id: "openrouter",
@@ -48,7 +60,7 @@ export const COMPATIBLE_PROVIDER_PRESETS: CompatibleProviderPreset[] = [
 ];
 
 export const PROVIDER_DOCS_URL =
-  "https://github.com/innovatorved/realtime-interview-copilot/blob/main/docs/providers.md";
+  "https://github.com/Jaani2634/raees-copilot/blob/main/docs/providers.md";
 
 export const REASONING_OPTIONS: { value: ReasoningEffort; label: string }[] = [
   { value: "off", label: "Off (default)" },
