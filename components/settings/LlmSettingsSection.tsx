@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, Loader2, Save, Trash2, Zap } from "lucide-react";
+import { ExternalLink, Loader2, Save, Sparkles, Trash2, Zap } from "lucide-react";
 import { trackAnalyticsEvent } from "@/lib/analytics";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -15,10 +15,23 @@ import {
   safeHost,
   setByok,
 } from "@/lib/byok-local";
+import {
+  JUNAID_ASK_PROMPT,
+  JUNAID_COPILOT_PROMPT,
+  JUNAID_FAILOVER,
+  JUNAID_LLM,
+  JUNAID_STT,
+} from "@/lib/junaid-preset";
+import {
+  ASK_SYSTEM_PROMPT_KEY,
+  COPILOT_SYSTEM_PROMPT_KEY,
+  writePrompt,
+} from "@/lib/prompt-storage";
 import { cn } from "@/lib/utils";
 import {
   COMPATIBLE_PROVIDER_PRESETS,
   type CompatibleProviderPreset,
+  GROQ_MODEL_CHIPS,
   type LlmPreset,
   OAI_DEFAULT_BASE,
   OAI_DEFAULT_MAX_TOKENS,
@@ -59,6 +72,10 @@ export function LlmSettingsSection({
   const [customPresetSelected, setCustomPresetSelected] = useState(false);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [foBase, setFoBase] = useState<string>(JUNAID_FAILOVER.baseUrl);
+  const [foModel, setFoModel] = useState<string>(JUNAID_FAILOVER.model);
+  const [foToken, setFoToken] = useState("");
+  const [foSaving, setFoSaving] = useState(false);
   const [testResult, setTestResult] = useState<{
     ok: boolean;
     message: string;
@@ -74,6 +91,12 @@ export function LlmSettingsSection({
       setOaiMaxTokens("");
     }
     setOaiReasoning(status.openai.reasoningEffort || "off");
+  }, [status]);
+
+  useEffect(() => {
+    if (!status?.failover) return;
+    if (status.failover.baseUrl) setFoBase(status.failover.baseUrl);
+    if (status.failover.modelName) setFoModel(status.failover.modelName);
   }, [status]);
 
   const normalizedBase = oaiBase.trim().replace(/\/+$/, "");
@@ -103,6 +126,115 @@ export function LlmSettingsSection({
     setCustomPresetSelected(true);
     setOaiBase(preset.baseUrl);
     setOaiModel(preset.model);
+  };
+
+  /**
+   * Junaid preset (one click): Groq LLM + Groq STT (Urdu) + SME prompts.
+   * No key is stored by this preset. The LLM base URL + model are filled
+   * into the form; if a key is already saved it is kept and applied at
+   * once, otherwise the user pastes their Groq key and presses Save.
+   */
+  const applyJunaidPreset = async () => {
+    onError(null);
+    onInfo(null);
+    setTestResult(null);
+    setCustomPresetSelected(true);
+    setOaiBase(JUNAID_LLM.baseUrl);
+    setOaiModel(JUNAID_LLM.model);
+
+    const sttRes = await setByok({
+      sttProvider: "openai",
+      openaiStt: {
+        useLlmKey: JUNAID_STT.useLlmKey,
+        model: JUNAID_STT.model,
+        language: JUNAID_STT.language,
+      },
+    });
+    if (!sttRes.ok) {
+      onError(sttRes.error);
+      return;
+    }
+    // Prompts are read on every interview run (useCopilotSubmit/useAskChat).
+    writePrompt(COPILOT_SYSTEM_PROMPT_KEY, JUNAID_COPILOT_PROMPT);
+    writePrompt(ASK_SYSTEM_PROMPT_KEY, JUNAID_ASK_PROMPT);
+    onStatusChange(sttRes.status);
+
+    if (status?.openai) {
+      const llmRes = await setByok({
+        openai: {
+          token: "",
+          baseUrl: JUNAID_LLM.baseUrl,
+          modelName: JUNAID_LLM.model,
+          maxTokens: status.openai.maxTokens,
+          reasoningEffort: status.openai.reasoningEffort,
+        },
+      });
+      if (!llmRes.ok) {
+        onError(llmRes.error);
+        return;
+      }
+      onStatusChange(llmRes.status);
+      onInfo(
+        "Junaid preset applied: Groq gpt-oss-120b, Urdu speech-to-text, SME prompts.",
+      );
+    } else {
+      onInfo(
+        "Junaid preset ready: Groq + Urdu speech-to-text + SME prompts. Paste your Groq API key below and press Save.",
+      );
+    }
+  };
+
+  const applyFailoverPreset = (preset: CompatibleProviderPreset) => {
+    setFoBase(preset.baseUrl);
+    setFoModel(preset.model);
+  };
+
+  const handleSaveFailover = async () => {
+    onError(null);
+    onInfo(null);
+    const tokenToSave = cleanPastedKey(foToken);
+    if (!foBase.trim() || !foModel.trim()) {
+      onError("Enter a backup Base URL and model.");
+      return;
+    }
+    if (!tokenToSave && !status?.failover) {
+      onError("Enter a backup provider API key.");
+      return;
+    }
+    setFoSaving(true);
+    try {
+      const res = await setByok({
+        failover: {
+          token: tokenToSave,
+          baseUrl: foBase.trim(),
+          modelName: foModel.trim(),
+        },
+      });
+      if (!res.ok) {
+        onError(res.error);
+      } else {
+        onInfo(
+          "Backup provider saved locally. It is used only if the main provider returns 429 or 5xx.",
+        );
+        setFoToken("");
+        onStatusChange(res.status);
+      }
+    } catch (err) {
+      onError(scrubSecrets(err instanceof Error ? err.message : String(err)));
+    } finally {
+      setFoSaving(false);
+    }
+  };
+
+  const handleRemoveFailover = async () => {
+    onError(null);
+    onInfo(null);
+    const res = await setByok({ failover: null });
+    if (!res.ok) onError(res.error);
+    else {
+      onInfo("Backup provider removed.");
+      onStatusChange(res.status);
+    }
   };
 
   const cleanedToken = cleanPastedKey(oaiToken);
@@ -400,6 +532,16 @@ export function LlmSettingsSection({
                   </button>
                 );
               })}
+              <button
+                key="junaid-preset"
+                type="button"
+                onClick={() => void applyJunaidPreset()}
+                title="One click: Groq gpt-oss-120b + Urdu speech-to-text + SME prompts"
+                className="inline-flex items-center gap-1 rounded-md border border-accent/40 bg-accent-muted px-2 py-0.5 text-[11px] font-medium text-accent-text transition-colors hover:opacity-90 cursor-pointer"
+              >
+                <Sparkles className="h-3 w-3" />
+                Junaid preset
+              </button>
             </div>
           )}
         </div>
@@ -442,10 +584,34 @@ export function LlmSettingsSection({
             onChange={(e) => setOaiModel(e.target.value)}
             placeholder={
               activePreset === "compatible"
-                ? "gpt-4o-mini, llama-3.3-70b-versatile, qwen2.5-coder"
+                ? "gpt-4o-mini, gpt-oss-120b, qwen2.5-coder"
                 : OAI_DEFAULT_MODEL
             }
           />
+          {activePreset === "compatible" &&
+            normalizedBase === "https://api.groq.com/openai/v1" && (
+              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                {GROQ_MODEL_CHIPS.map((chip) => {
+                  const selected = oaiModel.trim() === chip;
+                  return (
+                    <button
+                      key={chip}
+                      type="button"
+                      onClick={() => setOaiModel(chip)}
+                      className={cn(
+                        "rounded-md border px-2 py-0.5 font-mono text-[10px] transition-colors cursor-pointer",
+                        selected
+                          ? "border-border-strong bg-surface-active text-text-primary"
+                          : "border-border-default bg-surface-elevated text-text-secondary hover:text-text-primary",
+                      )}
+                    >
+                      {chip}
+                      {chip === "gpt-oss-20b" ? " (fast)" : ""}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           {activePreset === "openai" && (
             <div className="flex flex-wrap gap-1.5 pt-0.5">
               {OAI_MODEL_CHIPS.map((chip) => {
@@ -544,6 +710,116 @@ export function LlmSettingsSection({
               Leave blank to keep it while updating model or URL.
             </p>
           )}
+        </div>
+
+        <div className="space-y-3 rounded-md border border-border-subtle bg-surface-inset p-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <Label>Backup provider (failover)</Label>
+            {status?.failover && (
+              <span className="eco-pill">
+                <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+                {status.failover.modelName} · ••••{status.failover.tokenLast4}
+              </span>
+            )}
+          </div>
+          <p className="text-[11px] text-text-tertiary">
+            If the main provider returns 429 or 5xx, the app retries once
+            with this provider. Nothing is sent here unless the main provider
+            fails.
+          </p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] text-text-tertiary">
+              Quick fill:
+            </span>
+            {(
+              [
+                {
+                  id: "gemini",
+                  label: "Gemini",
+                  baseUrl: JUNAID_FAILOVER.baseUrl,
+                  model: JUNAID_FAILOVER.model,
+                },
+                {
+                  id: "groq-fast",
+                  label: "Groq (fast)",
+                  baseUrl: "https://api.groq.com/openai/v1",
+                  model: "gpt-oss-20b",
+                },
+              ] as CompatibleProviderPreset[]
+            ).map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => applyFailoverPreset(preset)}
+                className="rounded-md border border-border-default bg-surface-elevated px-2 py-0.5 text-[11px] font-medium text-text-secondary transition-colors hover:text-text-primary cursor-pointer"
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="fo-base">Backup Base URL</Label>
+              <Input
+                id="fo-base"
+                value={foBase}
+                onChange={(e) => setFoBase(e.target.value)}
+                placeholder={JUNAID_FAILOVER.baseUrl}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="fo-model">Backup Model</Label>
+              <Input
+                id="fo-model"
+                value={foModel}
+                onChange={(e) => setFoModel(e.target.value)}
+                placeholder={JUNAID_FAILOVER.model}
+              />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="fo-key">Backup API Key</Label>
+            <Input
+              id="fo-key"
+              type="password"
+              value={foToken}
+              onChange={(e) => setFoToken(e.target.value)}
+              placeholder={
+                status?.failover
+                  ? `Saved (••••${status.failover.tokenLast4}) — leave blank to keep`
+                  : "Paste the backup provider key"
+              }
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => void handleSaveFailover()}
+              disabled={foSaving}
+            >
+              {foSaving ? (
+                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Save className="mr-1.5 h-3.5 w-3.5" />
+              )}
+              Save backup
+            </Button>
+            {status?.failover && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => void handleRemoveFailover()}
+              >
+                <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+                Remove
+              </Button>
+            )}
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 border-t border-border-subtle pt-4">

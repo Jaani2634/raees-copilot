@@ -16,6 +16,7 @@ import {
   OAI_DEFAULT_BASE,
   OAI_STT_DEFAULT_MODEL,
   OAI_STT_MODEL_OPTIONS,
+  STT_LANGUAGE_OPTIONS,
 } from "./constants";
 
 interface SttSettingsSectionProps {
@@ -385,13 +386,23 @@ export function SttSettingsSection({
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="oai-stt-lang">Language (optional)</Label>
-                <Input
+                <Label htmlFor="oai-stt-lang">Language</Label>
+                <select
                   id="oai-stt-lang"
                   value={oaiLanguage}
                   onChange={(e) => setOaiLanguage(e.target.value)}
-                  placeholder="en (leave blank for auto)"
-                />
+                  className="flex h-9 w-full rounded-md border border-border-default bg-surface-elevated px-3 text-[13px] text-text-primary focus-visible:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {STT_LANGUAGE_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[11px] text-text-tertiary">
+                  Urdu hears Urdu and English both; Auto lets the model
+                  decide.
+                </p>
               </div>
             </div>
 
