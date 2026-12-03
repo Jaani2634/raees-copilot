@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { AppAnnouncements } from "@/components/announcements/AppAnnouncements";
 import { useTab } from "@/components/TabContext";
 import { authClient, signOutAndTrack } from "@/lib/auth-client";
+import { LOCAL_ONLY_MODE } from "@/lib/constant";
 import { onAccessChanged, onSessionExpired } from "@/lib/auth-events";
 import { authTokens as TOKEN } from "@/lib/design-tokens";
 import { AuthWizard } from "./auth-wizard";
@@ -90,6 +91,12 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
       void refetch({ query: { disableCookieCache: true } });
     });
   }, [refetch]);
+
+  // Raees Copilot fork: local-only mode runs without sign-in or approval.
+  // All AI/STT calls use local BYOK keys; nothing goes to the worker.
+  if (LOCAL_ONLY_MODE) {
+    return <>{children}</>;
+  }
 
   if (!mounted || isPending) {
     return <AuthLoadingShell />;
