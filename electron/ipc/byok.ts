@@ -348,6 +348,15 @@ function maskedConfig(cfg: ByokConfig) {
         }
       : null,
     openaiStt: openaiSttStatus,
+    failover: cfg.failover
+      ? {
+          tokenMasked: maskToken(cfg.failover.token),
+          tokenLast4: cfg.failover.token.slice(-4),
+          baseUrl: cfg.failover.baseUrl,
+          host: safeHost(cfg.failover.baseUrl) || "",
+          modelName: cfg.failover.modelName,
+        }
+      : null,
     encryptionAvailable: safeStorage.isEncryptionAvailable(),
   };
 }
@@ -504,6 +513,30 @@ export function registerByokIpc(): void {
             language,
           };
         }
+      }
+    }
+
+    if (partial.failover !== undefined) {
+      if (partial.failover === null) {
+        delete next.failover;
+      } else {
+        const incomingToken = sanitizeApiKey(partial.failover.token);
+        const token = incomingToken || cachedConfig.failover?.token || "";
+        const baseUrl = String(partial.failover.baseUrl || "").trim();
+        const modelName = String(partial.failover.modelName || "").trim();
+        if (!token || !baseUrl || !modelName) {
+          return {
+            ok: false as const,
+            error: "failover: token, baseUrl and modelName required",
+          };
+        }
+        if (!validateHttpUrl(baseUrl)) {
+          return {
+            ok: false as const,
+            error: "failover baseUrl must be a valid http(s) URL",
+          };
+        }
+        next.failover = { token, baseUrl, modelName };
       }
     }
 
