@@ -24,6 +24,7 @@ import {
   readAppSession,
   writeAppSession,
 } from "@/lib/app-session-storage";
+import { LOCAL_ONLY_MODE } from "@/lib/constant";
 import { ricFetch } from "@/lib/ric-fetch";
 import type { UserInterviewContext } from "@/lib/types";
 
@@ -204,32 +205,48 @@ export function InterviewContextProvider({
     }
   }, [interviewNotes, resumeText, resumeFileName, jobDescription, isHydrated]);
 
-  useEffect(() => {
-    if (isApprovedUser) {
-      const raw = readAppSession(APP_SESSION_KEYS.interviewDraft);
-      if (raw) {
-        try {
-          const draft = JSON.parse(raw) as InterviewContextFields;
-          if (typeof draft.interviewNotes === "string") {
-            setInterviewNotes(draft.interviewNotes);
-          }
-          if (draft.resumeText !== undefined) setResumeText(draft.resumeText);
-          if (draft.resumeFileName !== undefined) {
-            setResumeFileName(draft.resumeFileName);
-          }
-          if (typeof draft.jobDescription === "string") {
-            setJobDescription(draft.jobDescription);
-          }
-        } catch {
-          /* ignore corrupt draft */
-        }
+  const restoreLocalDraft = useCallback(() => {
+    const raw = readAppSession(APP_SESSION_KEYS.interviewDraft);
+    if (!raw) return;
+    try {
+      const draft = JSON.parse(raw) as InterviewContextFields;
+      if (typeof draft.interviewNotes === "string") {
+        setInterviewNotes(draft.interviewNotes);
       }
+      if (draft.resumeText !== undefined) setResumeText(draft.resumeText);
+      if (draft.resumeFileName !== undefined) {
+        setResumeFileName(draft.resumeFileName);
+      }
+      if (typeof draft.jobDescription === "string") {
+        setJobDescription(draft.jobDescription);
+      }
+    } catch {
+      /* ignore corrupt draft */
+    }
+  }, []);
+
+  useEffect(() => {
+    // Raees Copilot fork: local-only mode keeps notes/resume on this device
+    // (session storage) without any worker call. No cloud fetch happens.
+    if (LOCAL_ONLY_MODE) {
+      restoreLocalDraft();
+      setIsHydrated(true);
+      return;
+    }
+    if (isApprovedUser) {
+      restoreLocalDraft();
       setIsHydrated(false);
       void fetchContext();
     } else {
       resetLocalState();
     }
-  }, [extendedUser?.id, isApprovedUser, fetchContext, resetLocalState]);
+  }, [
+    extendedUser?.id,
+    isApprovedUser,
+    fetchContext,
+    resetLocalState,
+    restoreLocalDraft,
+  ]);
 
   const updateContext = useCallback(
     async (fields: InterviewContextFields): Promise<boolean> => {

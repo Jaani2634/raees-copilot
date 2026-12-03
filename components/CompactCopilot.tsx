@@ -82,6 +82,30 @@ export function CompactCopilot({
   const [captureError, setCaptureError] = useState<string | null>(null);
   const [showContext, setShowContext] = useState<boolean>(false);
   const [outputCollapsed, setOutputCollapsed] = useState<boolean>(false);
+  // Big-text mode for the compact overlay: larger answer font + Roman Urdu
+  // labels ("Jawab", "Sun raha hai"). Persisted locally per device.
+  const [bigText, setBigText] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      return window.localStorage.getItem("rcl-compact-big-text") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const toggleBigText = useCallback(() => {
+    setBigText((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(
+          "rcl-compact-big-text",
+          next ? "1" : "0",
+        );
+      } catch {
+        /* ignore storage failures */
+      }
+      return next;
+    });
+  }, []);
   const [attachedImages, setAttachedImages] = useState<string[]>([]);
   const [isCapturing, setIsCapturing] = useState(false);
   const { data: session } = authClient.useSession();
@@ -482,13 +506,17 @@ export function CompactCopilot({
         onToggleAskMode={toggleAskComposer}
         onToggleContext={() => setShowContext((s) => !s)}
         onToggleOutputCollapsed={() => setOutputCollapsed((c) => !c)}
+        bigText={bigText}
+        onToggleBigText={toggleBigText}
         onSave={handleSave}
         onClearTranscription={clearTranscription}
         onClearAll={clearAll}
         onExitCompact={onExitCompact}
       />
 
-      {showLiveTranscript && <CompactLiveTranscript text={transcribedText} />}
+      {showLiveTranscript && (
+        <CompactLiveTranscript text={transcribedText} bigText={bigText} />
+      )}
 
       {showContext && (
         <CompactContextDrawer
@@ -526,6 +554,7 @@ export function CompactCopilot({
           completion={completion}
           error={error}
           activeFlag={activeFlag}
+          bigText={bigText}
           focusedQuestion={focusedQuestion}
           turnsCount={turns.length}
           activeTurnIndex={activeTurnIndex}
