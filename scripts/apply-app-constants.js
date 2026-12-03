@@ -14,16 +14,16 @@ const constantPath = path.join(root, "lib/constant.ts");
 const src = fs.readFileSync(constantPath, "utf8");
 const match = src.match(/export const APP_DISPLAY_NAME = "([^"]+)"/);
 const displayName =
-  match?.[1] && match[1].length > 0 ? match[1] : "Meeting Copilot";
+  match?.[1] && match[1].length > 0 ? match[1] : "Raees Copilot";
 
 const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
 if (!pkg.build) pkg.build = {};
 
 pkg.build.productName = displayName;
-// Keep legacy download filenames (spaces) so CI sync + Homebrew/WinGet URLs stay
-// compatible with v0.14.x releases. productName alone controls the bundled .app name.
+// Raees Copilot fork: own artifact filenames (the upstream kept legacy
+// names for Homebrew/WinGet URLs; the fork publishes under its own repo).
 pkg.build.artifactName =
-  "Realtime Interview Copilot Beta-${version}-${os}-${arch}.${ext}";
+  "Raees Copilot-${version}-${os}-${arch}.${ext}";
 
 if (pkg.build.mac?.extendInfo) {
   const info = pkg.build.mac.extendInfo;
