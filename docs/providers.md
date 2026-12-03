@@ -1,6 +1,6 @@
 # Provider Setup Guide
 
-Meeting Copilot connects directly from your computer to OpenAI, any OpenAI-compatible API, or Deepgram using keys stored locally in **Settings** (`⌥S` on macOS or `Alt+S` on Windows).
+Raees Copilot connects directly from your computer to OpenAI, any OpenAI-compatible API, or Deepgram using keys stored locally in **Settings** (`⌥S` on macOS or `Alt+S` on Windows).
 
 ---
 
@@ -8,7 +8,7 @@ Meeting Copilot connects directly from your computer to OpenAI, any OpenAI-compa
 
 1. Open [platform.openai.com/api-keys](https://platform.openai.com/api-keys) and create a new **API key** with **All** permissions (or at least **Model capabilities: Write**).
    - Note: OpenAI requires API billing credits at [platform.openai.com/settings/organization/billing](https://platform.openai.com/settings/organization/billing) — a ChatGPT Plus subscription does **not** include API credits.
-2. In Meeting Copilot → **Settings → AI Provider**:
+2. In Raees Copilot → **Settings → AI Provider**:
    - **Provider Mode:** `OpenAI`
    - **Base URL:** `https://api.openai.com/v1`
    - **Model:** `gpt-4o-mini` (or `gpt-4o`, `gpt-4.1-mini`)
@@ -20,13 +20,13 @@ Meeting Copilot connects directly from your computer to OpenAI, any OpenAI-compa
 
 ## Option 2: Free Setup (Groq + Deepgram)
 
-You can run Meeting Copilot for free using Groq (LLM) + Deepgram (Speech-to-Text):
+You can run Raees Copilot for free using Groq (LLM) + Deepgram (Speech-to-Text):
 
 1. Create a free API key at [console.groq.com/keys](https://console.groq.com/keys) (starts with `gsk_...`).
 2. In **Settings → AI Provider**:
    - Select **OpenAI-Compatible**, then click the **Groq (Free)** quick-fill button — or enter manually:
      - **Base URL:** `https://api.groq.com/openai/v1`
-     - **Model:** `llama-3.3-70b-versatile` (or `meta-llama/llama-4-scout-17b-16e-instruct` for screenshot capture)
+     - **Model:** `gpt-oss-120b` (or `gpt-oss-20b` for faster answers; `llama-3.3-70b-versatile` is retired)
    - Paste your `gsk_...` key, click **Test Connection**, then **Save**.
 3. For **Speech-to-Text**:
    - Claim Deepgram's free credit at [console.deepgram.com](https://console.deepgram.com) and choose **Deepgram (Nova-3)** for real-time streaming, **or**
