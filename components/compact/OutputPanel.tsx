@@ -40,6 +40,8 @@ interface OutputPanelProps {
   onNextTurn?: () => void;
   onDismissError?: () => void;
   chatUserLabel?: string;
+  /** Big-text mode: larger answer font + Roman Urdu labels. */
+  bigText?: boolean;
 }
 
 export function OutputPanel({
@@ -59,6 +61,7 @@ export function OutputPanel({
   onNextTurn,
   onDismissError,
   chatUserLabel,
+  bigText = false,
 }: OutputPanelProps) {
   const displayTurnNum =
     turnsCount > 0 ? Math.min(Math.max(activeTurnIndex + 1, 1), turnsCount) : 0;
@@ -104,7 +107,7 @@ export function OutputPanel({
               <span className="relative flex h-2 w-2" aria-hidden>
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
               </span>
-              Generating answer…
+              {bigText ? "Jawab likha ja raha hai…" : "Generating answer…"}
             </div>
           ) : null}
         </div>
@@ -130,8 +133,13 @@ export function OutputPanel({
       ) : completion ? (
         <div
           data-clickable
-          className={`rounded-lg px-2.5 py-1.5 text-xs leading-relaxed text-text-primary ${compactTextSurface} ${overlayTextShadow}`}
+          className={`rounded-lg px-2.5 py-1.5 leading-relaxed text-text-primary ${bigText ? "text-base" : "text-xs"} ${compactTextSurface} ${overlayTextShadow}`}
         >
+          {bigText && (
+            <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-accent-text">
+              Jawab
+            </div>
+          )}
           {(focusedQuestion?.trim() || turnsCount > 0) && (
             <div className="mb-1.5 flex items-center justify-between gap-2 border-b border-border-subtle/50 pb-1 text-[10px] text-text-secondary">
               <div className="flex min-w-0 items-center gap-1.5">
@@ -174,7 +182,7 @@ export function OutputPanel({
               )}
             </div>
           )}
-          <div className="prose prose-invert prose-sm max-w-none break-words prose-p:my-1.5 prose-ul:my-1.5 prose-ol:my-1.5 prose-pre:my-2 prose-pre:rounded-md prose-headings:my-2 prose-headings:font-semibold prose-code:text-accent-text prose-code:before:content-none prose-code:after:content-none prose-a:text-accent-text">
+          <div className={`prose prose-invert max-w-none break-words prose-p:my-1.5 prose-ul:my-1.5 prose-ol:my-1.5 prose-pre:my-2 prose-pre:rounded-md prose-headings:my-2 prose-headings:font-semibold prose-code:text-accent-text prose-code:before:content-none prose-code:after:content-none prose-a:text-accent-text ${bigText ? "prose-base" : "prose-sm"}`}>
             <SafeMarkdown>{completion}</SafeMarkdown>
           </div>
         </div>
@@ -187,8 +195,12 @@ export function OutputPanel({
             <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
           </span>
           {activeFlag === FLAGS.SUMMARIZER
-            ? "Generating summary…"
-            : "Generating answer…"}
+            ? bigText
+              ? "Khulasa likha ja raha hai…"
+              : "Generating summary…"
+            : bigText
+              ? "Jawab likha ja raha hai…"
+              : "Generating answer…"}
         </div>
       )}
     </div>

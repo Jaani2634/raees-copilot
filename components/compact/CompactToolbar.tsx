@@ -17,6 +17,7 @@ import {
   Mic,
   RotateCcw,
   Settings2,
+  Type,
   Zap,
 } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -64,6 +65,8 @@ interface CompactToolbarProps {
   onToggleAskMode: () => void;
   onToggleContext: () => void;
   onToggleOutputCollapsed: () => void;
+  bigText?: boolean;
+  onToggleBigText?: () => void;
   onSave: () => void;
   onClearTranscription: () => void;
   onClearAll: () => void;
@@ -95,6 +98,8 @@ export function CompactToolbar({
   onToggleAskMode,
   onToggleContext,
   onToggleOutputCollapsed,
+  bigText = false,
+  onToggleBigText,
   onSave,
   onClearTranscription,
   onClearAll,
@@ -380,6 +385,24 @@ export function CompactToolbar({
             aria-hidden="true"
           />
         )}
+      </Button>
+
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={onToggleBigText}
+        title={bigText ? "Chhota text (Big text off)" : "Bara text (Big text on)"}
+        aria-label="Toggle big text"
+        aria-pressed={bigText}
+        className={cn(
+          "h-7 w-7 rounded-md p-0",
+          bigText
+            ? "bg-accent-muted text-accent-text"
+            : "text-text-tertiary hover:bg-surface-overlay hover:text-text-primary",
+        )}
+      >
+        <Type className="w-3.5 h-3.5" />
       </Button>
 
       <div className="flex-1" />
