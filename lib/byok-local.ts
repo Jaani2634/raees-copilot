@@ -150,6 +150,20 @@ function lsLoad(): ByokRuntime {
         language: typeof s.language === "string" ? s.language : undefined,
       };
     }
+    if (parsed.failover && typeof parsed.failover === "object") {
+      const f = parsed.failover as Partial<OpenAIKeys>;
+      if (
+        typeof f.token === "string" &&
+        typeof f.baseUrl === "string" &&
+        typeof f.modelName === "string"
+      ) {
+        out.failover = {
+          token: f.token,
+          baseUrl: f.baseUrl,
+          modelName: f.modelName,
+        };
+      }
+    }
     return out;
   } catch {
     return {};
@@ -211,6 +225,15 @@ function lsStatus(cfg: ByokRuntime): ByokStatus {
         }
       : null,
     openaiStt: openaiSttStatus,
+    failover: cfg.failover
+      ? {
+          tokenMasked: mask(cfg.failover.token),
+          tokenLast4: cfg.failover.token.slice(-4),
+          baseUrl: cfg.failover.baseUrl,
+          host: safeHost(cfg.failover.baseUrl),
+          modelName: cfg.failover.modelName,
+        }
+      : null,
     encryptionAvailable: false,
   };
 }
@@ -254,6 +277,7 @@ type SetPartial = {
   deepgram?: DeepgramKeys | null;
   openai?: OpenAIKeys | null;
   openaiStt?: OpenAISttKeys | null;
+  failover?: OpenAIKeys | null;
 };
 
 export async function setByok(
@@ -373,6 +397,27 @@ export async function setByok(
           language,
         };
       }
+    }
+  }
+
+  if (partial.failover !== undefined) {
+    if (partial.failover === null) {
+      delete next.failover;
+    } else {
+      const incomingToken = String(partial.failover.token || "").trim();
+      const token = incomingToken || next.failover?.token || "";
+      const baseUrl = String(partial.failover.baseUrl || "").trim();
+      const modelName = String(partial.failover.modelName || "").trim();
+      if (!token || !baseUrl || !modelName) {
+        return {
+          ok: false,
+          error: "failover: token, baseUrl and modelName required",
+        };
+      }
+      if (lsValidateUrl(baseUrl)) {
+        return { ok: false, error: "failover baseUrl is not a valid URL" };
+      }
+      next.failover = { token, baseUrl, modelName };
     }
   }
 

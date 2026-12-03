@@ -2,7 +2,7 @@
 
 import { captureAiGeneration } from "@/lib/ai-observability";
 import { scrubSecrets } from "@/lib/api-errors";
-import { joinUrl } from "@/lib/byok-local";
+import { getByok, joinUrl } from "@/lib/byok-local";
 import { truncateContextForBudget } from "@/lib/prompt-context";
 import { VISION_FALLBACK_PROMPT } from "@/lib/vision-screenshot";
 
@@ -156,7 +156,7 @@ async function streamViaElectronIpc({
   }
 }
 
-export async function streamChatCompletion({
+async function streamChatCompletionOnce({
   baseUrl,
   apiKey,
   model,
@@ -337,6 +337,71 @@ export async function streamChatCompletion({
       timeToFirstTokenSeconds,
       maxTokens,
       error: generationError,
+    });
+  }
+}
+
+/** HTTP statuses worth one retry against the backup provider. */
+function isRetryableProviderError(error: unknown): boolean {
+  const msg = error instanceof Error ? error.message : String(error);
+  return /HTTP (429|5\d\d)\b/.test(msg);
+}
+
+async function getFailoverConfig(): Promise<{
+  token: string;
+  baseUrl: string;
+  modelName: string;
+} | null> {
+  try {
+    const cfg = await getByok();
+    const f = cfg.failover;
+    if (!f?.token || !f.baseUrl || !f.modelName) return null;
+    return { token: f.token, baseUrl: f.baseUrl, modelName: f.modelName };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Streams one chat completion, retrying ONCE against the saved backup
+ * provider when the main provider fails with 429 or 5xx before streaming
+ * anything. Aborts and partial answers are never retried, so the user
+ * never sees a duplicated answer.
+ */
+export async function streamChatCompletion(
+  args: StreamArgs,
+): Promise<void> {
+  let streamedAnything = false;
+  const countingOnDelta = (delta: string) => {
+    if (delta.length > 0) streamedAnything = true;
+    args.onDelta(delta);
+  };
+
+  try {
+    await streamChatCompletionOnce({ ...args, onDelta: countingOnDelta });
+  } catch (error) {
+    if (streamedAnything || !isRetryableProviderError(error)) throw error;
+    const failover = await getFailoverConfig();
+    if (!failover) throw error;
+    const sameEndpoint =
+      failover.baseUrl.replace(/\/+$/, "") ===
+        args.baseUrl.replace(/\/+$/, "") &&
+      failover.modelName === args.model;
+    if (sameEndpoint) throw error;
+
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("ric:failover", {
+          detail: { from: args.model, to: failover.modelName },
+        }),
+      );
+    }
+    await streamChatCompletionOnce({
+      ...args,
+      baseUrl: failover.baseUrl,
+      apiKey: failover.token,
+      model: failover.modelName,
+      onDelta: countingOnDelta,
     });
   }
 }
