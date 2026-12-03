@@ -101,7 +101,7 @@ function loadDisplayName(): string {
       /* try next candidate */
     }
   }
-  return "Meeting Copilot";
+  return "Raees Copilot";
 }
 
 async function createWindow() {

@@ -55,6 +55,11 @@ export interface ByokRuntime {
   deepgram?: DeepgramKeys;
   openai?: OpenAIKeys;
   openaiStt?: OpenAISttKeys;
+  /**
+   * Backup LLM provider (Raees Copilot). Used only when the main provider
+   * returns 429 or 5xx and the first attempt streamed nothing yet.
+   */
+  failover?: OpenAIKeys;
 }
 
 export interface ByokSetPayload {
@@ -62,6 +67,7 @@ export interface ByokSetPayload {
   deepgram?: DeepgramKeys | null;
   openai?: OpenAIKeys | null;
   openaiStt?: OpenAISttKeys | null;
+  failover?: OpenAIKeys | null;
 }
 
 export interface ByokStatus {
@@ -91,6 +97,13 @@ export interface ByokStatus {
     host: string;
     model: string;
     language?: string;
+  } | null;
+  failover: {
+    tokenMasked?: string;
+    tokenLast4: string;
+    baseUrl: string;
+    host: string;
+    modelName: string;
   } | null;
   encryptionAvailable: boolean;
 }
