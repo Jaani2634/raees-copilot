@@ -1,4 +1,12 @@
-# Realtime Interview Copilot
+# Raees Copilot
+
+> **Fork note:** Raees Copilot is a customized fork of
+> [innovatorved/realtime-interview-copilot](https://github.com/innovatorved/realtime-interview-copilot)
+> (Apache 2.0). It runs **local-only** (no sign-in, no approval, no cloud
+> backend), ships a one-click **Junaid preset** (Groq `gpt-oss-120b` LLM +
+> Urdu speech-to-text + SME Urdu AI Trainer prompts), a backup-provider
+> failover, and a big-text mode for the compact overlay. The upstream
+> LICENSE and attribution are kept as-is.
 
 Desktop app for live interview assistance. Captures system audio, transcribes speech in real time, and answers questions from live transcripts or screenshots using your own local API keys.
 

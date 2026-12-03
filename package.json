@@ -1,6 +1,6 @@
 {
-  "name": "realtime-interview-copilot",
-  "version": "0.25.0",
+  "name": "raees-copilot",
+  "version": "0.26.0",
   "description": "Real-time AI copilot for interviews (beta desktop app)",
   "author": "Ved Gupta <contact@vedgupta.in>",
   "private": true,
@@ -71,22 +71,22 @@
     "unrs-resolver"
   ],
   "build": {
-    "appId": "com.realtime.interview.copilot.beta",
-    "productName": "Meeting Copilot",
-    "artifactName": "Realtime Interview Copilot Beta-${version}-${os}-${arch}.${ext}",
+    "appId": "com.raees.copilot",
+    "productName": "Raees Copilot",
+    "artifactName": "Raees Copilot-${version}-${os}-${arch}.${ext}",
     "protocols": [
       {
-        "name": "Realtime Copilot",
+        "name": "Raees Copilot",
         "schemes": [
-          "realtime-copilot"
+          "raees-copilot"
         ]
       }
     ],
     "publish": [
       {
         "provider": "github",
-        "owner": "innovatorved",
-        "repo": "realtime-interview-copilot",
+        "owner": "Jaani2634",
+        "repo": "raees-copilot",
         "releaseType": "release"
       }
     ],
@@ -111,9 +111,9 @@
       "entitlementsInherit": "build/entitlements.mac.plist",
       "minimumSystemVersion": "11.0",
       "extendInfo": {
-        "NSMicrophoneUsageDescription": "Meeting Copilot uses the microphone to transcribe your voice for the Ask AI feature.",
-        "NSCameraUsageDescription": "Meeting Copilot does not record from the camera; this permission is requested only by macOS for media capture APIs and will not be used.",
-        "NSAppleEventsUsageDescription": "Meeting Copilot does not script other apps; this permission is requested only by macOS for system integration.",
+        "NSMicrophoneUsageDescription": "Raees Copilot uses the microphone to transcribe your voice for the Ask AI feature.",
+        "NSCameraUsageDescription": "Raees Copilot does not record from the camera; this permission is requested only by macOS for media capture APIs and will not be used.",
+        "NSAppleEventsUsageDescription": "Raees Copilot does not script other apps; this permission is requested only by macOS for system integration.",
         "LSUIElement": false,
         "NSHighResolutionCapable": true
       },
