@@ -6,7 +6,7 @@ type VLogoProps = React.SVGProps<SVGSVGElement> & {
 };
 
 /**
- * Meeting Copilot 3-bar waveform mark — matches the desktop app icon
+ * Raees Copilot 3-bar waveform mark — matches the desktop app icon
  * (SayItDev-style rounded 3-bar waveform in the signature forest-green theme).
  */
 export function VLogo({ size = 20, className, ...props }: VLogoProps) {
